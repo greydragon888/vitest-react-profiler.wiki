@@ -19,7 +19,6 @@ React component render tracking and performance testing utilities for Vitest.
 - [Troubleshooting](Troubleshooting) - Common issues and solutions
 
 ### Contributing
-- [Migration Guides](Migration-Guides) - Upgrade between versions
 - [Contributing Guide](https://github.com/greydragon888/vitest-react-profiler/blob/master/CONTRIBUTING.md)
 
 ---
