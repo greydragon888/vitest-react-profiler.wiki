@@ -11,6 +11,7 @@ React component render tracking and performance testing utilities for Vitest.
 ### Documentation
 - [API Reference](API-Reference) - Complete API documentation
 - [Hook Profiling](Hook-Profiling) - Testing React hooks
+- [React 18+ Concurrent Features](React-18-Concurrent-Features.md) - useTransition & useDeferredValue
 - [Examples](Examples) - Real-world usage patterns
 - [Best Practices](Best-Practices) - Tips and recommendations
 
