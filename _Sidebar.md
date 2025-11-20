@@ -4,7 +4,7 @@
 - [Getting Started](Getting-Started)
 - [API Reference](API-Reference)
 - [Hook Profiling](Hook-Profiling)
-- [React 18+ Concurrent](React-18-Concurrent-Features.md)
+- [React 18+ Concurrent](React-18-Concurrent-Features)
 - [Examples](Examples)
 - [Best Practices](Best-Practices)
 - [Advanced Usage](Advanced-Usage)
