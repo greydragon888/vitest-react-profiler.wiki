@@ -9,6 +9,8 @@ Complete API documentation for vitest-react-profiler.
 - [Async Utilities](#async-utilities)
 - [Async Matchers](#async-matchers)
 - [ProfiledComponent API](#profiledcomponent-api)
+- [Utility Functions](#utility-functions)
+  - [clearRegistry](#clearregistry)
 - [TypeScript Types](#typescript-types)
 
 ---
@@ -20,6 +22,7 @@ Complete API documentation for vitest-react-profiler.
 Wraps a React component with profiling capabilities.
 
 **Signature:**
+
 ```typescript
 function withProfiler<P>(
   Component: ComponentType<P>,
@@ -28,13 +31,16 @@ function withProfiler<P>(
 ```
 
 **Parameters:**
+
 - `Component` - React component to profile
 - `displayName` (optional) - Custom name for debugging
 
 **Returns:**
+
 - `ProfiledComponent<P>` - Enhanced component with profiling methods
 
 **Example:**
+
 ```typescript
 const MyComponent = ({ title }: { title: string }) => <h1>{title}</h1>;
 const ProfiledComponent = withProfiler(MyComponent, "MyComponent");
@@ -51,6 +57,7 @@ expect(ProfiledComponent).toHaveRenderedTimes(1);
 Combines `withProfiler()` and `render()` in one call.
 
 **Signature:**
+
 ```typescript
 function renderProfiled<P>(
   Component: ComponentType<P>,
@@ -60,6 +67,7 @@ function renderProfiled<P>(
 ```
 
 **Parameters:**
+
 - `Component` - React component to profile
 - `props` - Initial props
 - `options` (optional):
@@ -67,6 +75,7 @@ function renderProfiled<P>(
   - `renderOptions?: RenderOptions` - React Testing Library options
 
 **Returns:**
+
 ```typescript
 interface RenderProfiledResult<P> {
   component: ProfiledComponent<P>;
@@ -76,6 +85,7 @@ interface RenderProfiledResult<P> {
 ```
 
 **Example:**
+
 ```typescript
 const { component, rerender } = renderProfiled(Counter, { value: 0 });
 
@@ -105,6 +115,7 @@ expect(ProfiledComponent).not.toHaveRendered();
 Asserts exact number of renders.
 
 **Parameters:**
+
 - `count: number` - Expected render count
 
 ```typescript
@@ -113,6 +124,7 @@ expect(ProfiledComponent).not.toHaveRenderedTimes(5);
 ```
 
 **Error Message:**
+
 ```
 Expected 3 renders, but got 5 (1 mount, 4 updates)
 
@@ -166,6 +178,7 @@ expect(ProfiledComponent).toHaveOnlyUpdated();
 Asserts that component rendered with specific phase.
 
 **Parameters:**
+
 - `phase: PhaseType` - `"mount"` | `"update"` | `"nested-update"`
 
 ```typescript
@@ -186,6 +199,259 @@ expect(ProfiledComponent).toHaveLastRenderedWithPhase("update");
 
 ---
 
+### `toMeetRenderCountBudget(budget)`
+
+**Since:** v1.8.0
+
+Asserts that component renders within budget constraints. Provides DX convenience by checking multiple render constraints in a single assertion.
+
+**Parameters:**
+
+- `budget: RenderCountBudget` - Budget constraints object
+  - `maxRenders?: number` - Maximum total renders
+  - `maxMounts?: number` - Maximum mount renders
+  - `maxUpdates?: number` - Maximum update renders (includes nested-updates)
+  - `componentName?: string` - Component name for error messages (optional)
+
+**Key Benefits:**
+
+- **Declarative**: One assertion instead of N separate asserts
+- **Readable**: Express performance budget as a single object
+- **Flexible**: Specify only the constraints you care about
+
+**Example:**
+
+```typescript
+// Traditional way (verbose):
+expect(ProfiledComponent).toHaveRenderedTimes(3);
+expect(ProfiledComponent).toHaveMountedOnce();
+expect(ProfiledComponent.getRendersByPhase('update')).toHaveLength(2);
+
+// With budget (declarative):
+expect(ProfiledComponent).toMeetRenderCountBudget({
+  maxRenders: 3,
+  maxMounts: 1,
+  maxUpdates: 2,
+  componentName: 'Dashboard'
+});
+
+// Flexible constraints - check only what matters:
+expect(ProfiledComponent).toMeetRenderCountBudget({
+  maxRenders: 5  // Only care about total renders
+});
+```
+
+**Error Message:**
+
+```
+Expected Dashboard to meet render count budget:
+  Total renders: 5 (budget: 3) ❌
+  Mounts: 1 (budget: 1) ✅
+  Updates: 4 (budget: 2) ❌
+
+Violations:
+  Total renders exceeded: 5 > 3
+  Update count exceeded: 4 > 2
+
+Actual: 5 renders (1 mount, 4 updates)
+
+  #1 [mount        phase]
+  #2 [update       phase]
+  #3 [update       phase]
+  #4 [update       phase]
+  #5 [update       phase]
+```
+
+**Use Cases:**
+
+- Performance budgets for complex components
+- Regression testing for render counts
+- CI/CD performance gates
+- Reducing test boilerplate
+
+**See Also:**
+
+- Example: [`examples/performance/RenderBudget.test.tsx`](../../examples/performance/RenderBudget.test.tsx)
+- Feature analysis: [docs/reports/render-count-features-analysis.md § 6.1](../../docs/reports/render-count-features-analysis.md#61-бюджеты-на-количество-рендеров)
+
+---
+
+### `notToHaveRenderLoops(options?)`
+
+**Since:** v1.8.0
+
+> ⚠️ **Diagnostic/Debugging Tool**: This is **NOT** a regular test matcher. Use it to **discover and diagnose** render loop problems when tests hang or timeout. You don't write tests expecting infinite loops—this matcher helps you find them when they occur.
+
+Asserts that component does not have suspicious render loop patterns. Detects infinite loops BEFORE hitting React's MAX_SAFE_RENDERS limit (10,000 renders).
+
+**Fills the Gap:**
+
+```
+0 renders ────────────────────────────────────── 10,000 renders
+     │                                                  │
+     │    [normal]    [suspicious]    [circuit breaker] │
+     │        │            │                 │          │
+     └────────┴────────────┴─────────────────┴──────────┘
+                           ↑
+                 notToHaveRenderLoops
+                   detects here
+```
+
+**vs MAX_SAFE_RENDERS:**
+
+- `MAX_SAFE_RENDERS = 10,000`: Emergency stop, breaks test, doesn't help catch 5-10 extra renders
+- `notToHaveRenderLoops`: Detects suspicious patterns (3+ consecutive updates), provides diagnostic info
+
+**Parameters:**
+
+- `options?: RenderLoopOptions` - Loop detection options
+  - `maxConsecutiveUpdates?: number` - Max consecutive 'update' phases (default: 10)
+  - `maxConsecutiveNested?: number` - Max consecutive 'nested-update' phases (default: same as maxConsecutiveUpdates)
+  - `ignoreInitialUpdates?: number` - Skip first N updates (default: 0)
+  - `showFullHistory?: boolean` - Include full render history in error (default: false)
+  - `componentName?: string` - Component name for error messages (optional)
+
+**Key Benefits:**
+
+- **Early Detection**: Catches loops at 3-10 renders, not 10,000
+- **Diagnostic**: Informative error messages with loop sequences
+- **Configurable**: Adjust thresholds for your use case
+
+**Example:**
+
+```typescript
+// Default threshold (10 consecutive updates)
+expect(ProfiledComponent).notToHaveRenderLoops();
+
+// Custom threshold for stricter checking
+expect(ProfiledComponent).notToHaveRenderLoops({
+  maxConsecutiveUpdates: 3,
+  componentName: 'Counter'
+});
+
+// Ignore initialization sequence
+expect(ProfiledComponent).notToHaveRenderLoops({
+  ignoreInitialUpdates: 2,  // Skip first 2 updates
+  maxConsecutiveUpdates: 5
+});
+```
+
+**Error Message:**
+
+```
+Expected Counter not to have render loops, but found:
+  Suspicious pattern: 11 consecutive 'update' phases (threshold: 10)
+
+Loop sequence (renders #2-#12):
+  #2  [update       phase]
+  #3  [update       phase]
+  #4  [update       phase]
+  #5  [update       phase]
+  #6  [update       phase]
+  #7  [update       phase]
+  #8  [update       phase]
+  #9  [update       phase]
+  #10 [update       phase]
+  #11 [update       phase]
+  ... and 1 more
+
+Potential causes:
+  - useEffect with missing/incorrect dependencies
+  - setState called during render
+  - Circular state updates between components
+
+💡 Tip: Use Counter.getRenderHistory() to inspect full history
+```
+
+**When to Use (Diagnostic Scenarios):**
+
+1. **Test hangs during development**
+   - Your test freezes/hangs → Add `notToHaveRenderLoops()` → Get diagnostic message showing the loop
+   - Example: `useEffect` without dependencies causing infinite updates
+
+2. **CI timeout without clear error**
+   - Test times out in CI with no useful message → Add this matcher → Get informative error instead of timeout
+   - Helps identify the exact render sequence causing the problem
+
+3. **Debugging complex component performance**
+   - Suspect unnecessary re-renders in production → Add temporarily to tests → Identify cascade update chains
+   - Remove after fixing the issue
+
+4. **Code review / PR validation**
+   - Reviewer suspects potential loop → Add matcher to verify → Proves component is safe
+
+**When NOT to Use:**
+
+- ❌ Don't add to every test "just in case"
+- ❌ Don't use as a regular assertion like `toHaveRenderedTimes()`
+- ❌ Not a replacement for proper `useEffect` dependency arrays
+
+This matcher is a **diagnostic tool for problem discovery**, not a standard testing practice.
+
+**Common Patterns Detected:**
+
+```typescript
+// ❌ BAD: useEffect without dependencies
+useEffect(() => {
+  if (count < 100) {
+    setCount(c => c + 1);  // Infinite loop!
+  }
+}); // Missing [count] dependency
+
+// ❌ BAD: Cascade updates
+useEffect(() => {
+  if (step1 === 1) setStep2(1);
+}, [step1]);
+useEffect(() => {
+  if (step2 === 1) setStep3(1);
+}, [step2]);
+```
+
+**Real-World Diagnostic Workflow:**
+
+```typescript
+// Step 1: Test hangs - you don't know why
+it('should update counter', () => {
+  render(<Counter />);
+  // Test hangs here... ❓
+});
+
+// Step 2: Add diagnostic matcher
+it('should update counter', () => {
+  const Profiled = withProfiler(Counter);
+  render(<Profiled />);
+
+  // Add this to diagnose the hang
+  expect(Profiled).notToHaveRenderLoops({
+    maxConsecutiveUpdates: 5
+  });
+  // Now you get: "Suspicious pattern: 11 consecutive 'update' phases"
+  // → Points to useEffect infinite loop
+});
+
+// Step 3: Fix the bug
+function Counter() {
+  const [count, setCount] = useState(0);
+
+  useEffect(() => {
+    setCount(c => c + 1);
+  }, []); // ✅ Added dependency array - loop fixed!
+
+  return <div>{count}</div>;
+}
+
+// Step 4: Remove diagnostic matcher (optional)
+// Once bug is fixed, you can remove the matcher
+// or keep it as a regression guard
+```
+
+**See Also:**
+
+- Example: [`examples/hooks/RenderLoops.test.tsx`](../../examples/hooks/RenderLoops.test.tsx)
+- Feature analysis: [docs/reports/render-count-features-analysis.md § 6.2](../../docs/reports/render-count-features-analysis.md#62-обнаружение-паттернов-рендеров)
+
+---
+
 ## Async Utilities
 
 Event-based utilities for waiting on renders (no polling overhead).
@@ -195,6 +461,7 @@ Event-based utilities for waiting on renders (no polling overhead).
 Wait for exact render count.
 
 **Signature:**
+
 ```typescript
 function waitForRenders<P>(
   component: ProfiledComponent<P>,
@@ -204,11 +471,13 @@ function waitForRenders<P>(
 ```
 
 **Parameters:**
+
 - `component` - Profiled component
 - `count` - Expected render count
 - `options.timeout?` - Max wait time in ms (default: 1000)
 
 **Example:**
+
 ```typescript
 const AsyncComponent = () => {
   const [count, setCount] = useState(0);
@@ -247,6 +516,7 @@ expect(ProfiledComponent.getRenderCount()).toBeGreaterThanOrEqual(2);
 Wait for specific render phase.
 
 **Parameters:**
+
 - `phase: PhaseType` - `"mount"` | `"update"` | `"nested-update"`
 
 ```typescript
@@ -374,6 +644,7 @@ if (ProfiledComponent.hasMounted()) {
 Subscribe to render events (real-time notifications).
 
 **Signature:**
+
 ```typescript
 function onRender(
   callback: (info: RenderEventInfo) => void
@@ -381,15 +652,18 @@ function onRender(
 ```
 
 **Parameters:**
+
 - `callback` - Function called on each render
   - `info.count` - Total render count
   - `info.phase` - Current phase
   - `info.history` - All render phases (read-only)
 
 **Returns:**
+
 - Unsubscribe function
 
 **Example:**
+
 ```typescript
 const renders: RenderEventInfo[] = [];
 
@@ -428,6 +702,57 @@ expect(info.phase).toBe("update");
 fireEvent.click(button);
 const info = await ProfiledComponent.waitForNextRender(); // May miss render!
 ```
+
+---
+
+## Utility Functions
+
+### `clearRegistry()`
+
+Manually clears the component registry. This function is exported for advanced use cases where automatic cleanup needs to be controlled manually.
+
+**Signature:**
+
+```typescript
+function clearRegistry(): void
+```
+
+**Import:**
+
+```typescript
+import { clearRegistry } from 'vitest-react-profiler';
+```
+
+**Usage:**
+
+```typescript
+import { clearRegistry } from 'vitest-react-profiler';
+
+// Disable auto-setup and use manual cleanup
+describe('Manual cleanup tests', () => {
+  afterEach(() => {
+    clearRegistry(); // Manual cleanup
+  });
+});
+```
+
+**When to use:**
+
+- ❌ **NOT needed in 99% of cases** - automatic cleanup via `auto-setup.ts` handles this
+- ✅ Advanced scenarios with custom test lifecycle
+- ✅ Integration with non-standard test runners
+- ✅ Debugging registry state
+
+**Important Notes:**
+
+- The library automatically cleans up between tests using Vitest's `afterEach()` and `afterAll()` hooks
+- Manual cleanup is rarely needed - only use when you have specific requirements
+- See [Best Practices](Best-Practices.md) for more information on automatic cleanup
+
+**Related:**
+
+- [Best Practices - Automatic Cleanup](Best-Practices.md#automatic-cleanup)
+- [Getting Started - Setup](Getting-Started.md#setup)
 
 ---
 
@@ -483,6 +808,6 @@ interface WaitOptions {
 
 ## See Also
 
-- [Examples](Examples) - Real-world usage
-- [Hook Profiling](Hook-Profiling) - Testing hooks
-- [Best Practices](Best-Practices) - Recommendations
+- [Examples](Examples.md) - Real-world usage
+- [Hook Profiling](Hook-Profiling.md) - Testing hooks
+- [Best Practices](Best-Practices.md) - Recommendations
