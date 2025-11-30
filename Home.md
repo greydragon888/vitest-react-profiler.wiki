@@ -6,26 +6,26 @@ React component render tracking and performance testing utilities for Vitest.
 
 ### Getting Started
 
-- [Installation & Setup](Getting-Started.md) - Get up and running in 5 minutes
-- [Your First Test](Getting-Started.md#your-first-test) - Write your first performance test
+- [Installation & Setup](Getting-Started) - Get up and running in 5 minutes
+- [Your First Test](Getting-Started#your-first-test) - Write your first performance test
 
 ### Documentation
 
-- [API Reference](API-Reference.md) - Complete API documentation
-- [Hook Profiling](Hook-Profiling.md) - Testing React hooks
-- **[React 18+ Concurrent Features](React-18-Concurrent-Features.md)** - useTransition & useDeferredValue
-- [Examples](Examples.md) - Real-world usage patterns
-- [Best Practices](Best-Practices.md) - Tips and recommendations
+- [API Reference](API-Reference) - Complete API documentation
+- [Hook Profiling](Hook-Profiling) - Testing React hooks
+- **[React 18+ Concurrent Features](React-18-Concurrent-Features)** - useTransition & useDeferredValue
+- [Examples](Examples) - Real-world usage patterns
+- [Best Practices](Best-Practices) - Tips and recommendations
 
 ### Advanced Topics
 
-- [Advanced Usage](Advanced-Usage.md) - Custom matchers and integrations
-- [Troubleshooting](Troubleshooting.md) - Common issues and solutions
+- [Advanced Usage](Advanced-Usage) - Custom matchers and integrations
+- [Troubleshooting](Troubleshooting) - Common issues and solutions
 
 ### Contributing
 
-- [Migration Guides](Migration-Guides.md) - Upgrade between versions
-- [Contributing Guide](https://github.com/greydragon888/vitest-react-profiler/blob/master/CONTRIBUTING.md)
+- [Migration Guides](Migration-Guides) - Upgrade between versions
+- [Contributing Guide](https://github.com/greydragon888/vitest-react-profiler/blob/master/CONTRIBUTING)
 
 ---
 
@@ -43,7 +43,7 @@ it('should render only once', () => {
 });
 ```
 
-[Read the full Getting Started guide →](Getting-Started.md)
+[Read the full Getting Started guide →](Getting-Started)
 
 ---
 
@@ -86,6 +86,6 @@ This library is battle-tested with comprehensive test coverage:
 
 ## 💡 Need Help?
 
-- [Troubleshooting Guide](Troubleshooting.md)
+- [Troubleshooting Guide](Troubleshooting)
 - [GitHub Discussions](https://github.com/greydragon888/vitest-react-profiler/discussions)
 - [Report an Issue](https://github.com/greydragon888/vitest-react-profiler/issues)
