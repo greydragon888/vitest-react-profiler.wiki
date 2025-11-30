@@ -3,6 +3,7 @@ Test React hooks for performance and render behavior.
 ## Table of Contents
 
 - [Basic Usage](#basic-usage)
+- [Using with Context Providers](#using-with-context-providers)
 - [Simplified API](#simplified-api-with-createhookprofiler)
 - [Detecting Extra Renders](#detecting-extra-renders)
 - [Batch Testing](#batch-testing)
@@ -18,6 +19,7 @@ Test React hooks for performance and render behavior.
 Profile a React hook to track render behavior.
 
 **Signature:**
+
 ```typescript
 function profileHook<T, P>(
   hook: (props: P) => T,
@@ -26,6 +28,7 @@ function profileHook<T, P>(
 ```
 
 **Example:**
+
 ```typescript
 import { profileHook } from "vitest-react-profiler";
 
@@ -35,6 +38,100 @@ it('should not cause extra renders', () => {
   // Expect only 1 render on mount
   expect(ProfiledHook).toHaveRenderedTimes(1);
 });
+```
+
+---
+
+## Using with Context Providers
+
+Hooks that depend on React Context (via `useContext()`) require the corresponding Provider to be present in the component tree. Use the `wrapper` option to provide it.
+
+### Problem: Missing Context
+
+```typescript
+// ❌ This will throw an error if useMyHook uses useContext()
+const { ProfiledHook } = profileHook(() => useMyHook());
+// Error: useMyHook must be used within a MyProvider
+```
+
+### Solution: Use `renderOptions.wrapper`
+
+```typescript
+// ✅ Provide the context via wrapper
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <MyContextProvider>{children}</MyContextProvider>
+);
+
+const { result, ProfiledHook } = profileHook(
+  () => useMyContextHook(),
+  { renderOptions: { wrapper } }
+);
+
+expect(ProfiledHook).toHaveRenderedTimes(1);
+expect(result.current).toBe(expectedValue);
+```
+
+### With Hook Parameters
+
+When your hook has parameters AND needs context:
+
+```typescript
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <ThemeProvider>
+    <AuthProvider>{children}</AuthProvider>
+  </ThemeProvider>
+);
+
+// Use 3-argument form: hook, initialProps, options
+const { result, ProfiledHook } = profileHook(
+  (props) => useThemedCounter(props),
+  { initialCount: 10 },           // initialProps
+  { renderOptions: { wrapper } }   // options
+);
+
+expect(ProfiledHook).toHaveRenderedTimes(1);
+```
+
+### Wrapper Preservation on Rerender
+
+The wrapper is automatically preserved during rerenders:
+
+```typescript
+const { result, rerender, ProfiledHook } = profileHook(
+  () => useTheme(),
+  { renderOptions: { wrapper: ThemeProvider } }
+);
+
+expect(result.current.theme).toBe('light');
+
+rerender();  // Wrapper is still applied
+
+expect(ProfiledHook).toHaveRenderedTimes(2);
+expect(result.current.theme).toBe('light');  // Context still accessible
+```
+
+### Real-World Example: Router Hook
+
+```typescript
+// Mock router provider for tests
+const MockRouterProvider = ({ children }: { children: React.ReactNode }) => (
+  <RouterContext.Provider value={{
+    pathname: '/users/123',
+    params: { userId: '123' },
+    navigate: () => {}
+  }}>
+    {children}
+  </RouterContext.Provider>
+);
+
+// Profile the router hook
+const { result, ProfiledHook } = profileHook(
+  () => useRouter(),
+  { renderOptions: { wrapper: MockRouterProvider } }
+);
+
+expect(ProfiledHook).toHaveRenderedTimes(1);
+expect(result.current.params.userId).toBe('123');
 ```
 
 ---
@@ -58,6 +155,7 @@ function useBadHook(value: number) {
 ```
 
 **Test:**
+
 ```typescript
 const { ProfiledHook } = profileHook(
   ({ value }) => useBadHook(value),
@@ -80,6 +178,7 @@ function useGoodHook(value: number) {
 ```
 
 **Test:**
+
 ```typescript
 const { ProfiledHook } = profileHook(
   ({ value }) => useGoodHook(value),
@@ -116,6 +215,7 @@ it('should handle rerenders correctly', () => {
 ```
 
 **API:**
+
 ```typescript
 interface HookProfiler<T, P> {
   ProfiledHook: ProfiledComponent<P>;
@@ -231,6 +331,6 @@ expect(ProfiledHook).toHaveRenderedWithPhase("mount");
 
 ## See Also
 
-- [API Reference](API-Reference) - Full API documentation
-- [Examples](Examples) - More real-world examples
-- [Best Practices](Best-Practices) - Tips for effective testing
+- [API Reference](API-Reference.md) - Full API documentation
+- [Examples](Examples.md) - More real-world examples
+- [Best Practices](Best-Practices.md) - Tips for effective testing
