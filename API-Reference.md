@@ -5,6 +5,8 @@ Complete API documentation for vitest-react-profiler.
 - [Core Functions](#core-functions)
   - [withProfiler](#withprofiler)
   - [renderProfiled](#renderprofiledsimplified)
+  - [profileHook](#profilehook)
+  - [createHookProfiler](#createhookprofiler)
 - [Sync Matchers](#sync-matchers)
 - [Async Utilities](#async-utilities)
 - [Async Matchers](#async-matchers)
@@ -93,6 +95,133 @@ expect(component).toHaveRenderedTimes(1);
 
 rerender({ value: 1 }); // Partial props merge
 expect(component).toHaveRenderedTimes(2);
+```
+
+---
+
+### `profileHook(hook, initialPropsOrOptions?, options?)`
+
+Profile a React hook to detect extra renders.
+
+**Signatures:**
+
+```typescript
+// Hook without parameters
+function profileHook<TResult>(
+  hook: () => TResult
+): ProfileHookResult<object, TResult>;
+
+// Hook without parameters, with options
+function profileHook<TResult>(
+  hook: () => TResult,
+  options: ProfileHookOptions
+): ProfileHookResult<object, TResult>;
+
+// Hook with parameters
+function profileHook<TProps, TResult>(
+  hook: (props: TProps) => TResult,
+  initialProps: TProps
+): ProfileHookResult<TProps, TResult>;
+
+// Hook with parameters and options
+function profileHook<TProps, TResult>(
+  hook: (props: TProps) => TResult,
+  initialProps: TProps,
+  options: ProfileHookOptions
+): ProfileHookResult<TProps, TResult>;
+```
+
+**Parameters:**
+
+- `hook` - The hook function to profile
+- `initialProps` (optional) - Initial props for hooks with parameters
+- `options` (optional):
+  - `renderOptions?: RenderOptions` - React Testing Library render options (wrapper, etc.)
+
+**Returns:**
+
+```typescript
+interface ProfileHookResult<TProps, TResult> {
+  result: { readonly current: TResult };
+  rerender: (newProps?: TProps) => void;
+  unmount: () => void;
+  ProfiledHook: ProfiledComponent<TProps>;
+}
+```
+
+**Examples:**
+
+```typescript
+// Basic usage
+const { result, ProfiledHook } = profileHook(() => useMyHook());
+expect(ProfiledHook).toHaveRenderedTimes(1);
+
+// With parameters
+const { result, ProfiledHook, rerender } = profileHook(
+  ({ value }) => useCounter(value),
+  { value: 1 }
+);
+rerender({ value: 2 });
+expect(ProfiledHook).toHaveRenderedTimes(2);
+
+// With context provider (wrapper)
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <ThemeProvider>{children}</ThemeProvider>
+);
+
+const { result, ProfiledHook } = profileHook(
+  () => useTheme(),
+  { renderOptions: { wrapper } }
+);
+expect(result.current.theme).toBe('light');
+
+// With both parameters and wrapper
+const { result, ProfiledHook } = profileHook(
+  (props) => useThemedCounter(props),
+  { initialCount: 10 },
+  { renderOptions: { wrapper: ThemeProvider } }
+);
+```
+
+---
+
+### `createHookProfiler(hook, initialPropsOrOptions?, options?)`
+
+Simplified API for hook profiling with built-in assertions.
+
+**Signatures:**
+
+Same as `profileHook()` - supports all four overloads.
+
+**Returns:**
+
+```typescript
+interface HookProfiler<TProps, TResult> {
+  result: { readonly current: TResult };
+  rerender: (newProps?: TProps) => void;
+  unmount: () => void;
+  ProfiledHook: ProfiledComponent<TProps>;
+  expectRenderCount: (expected: number) => void;  // Built-in assertion
+  getRenderCount: () => number;
+  getRenderHistory: () => readonly PhaseType[];
+  getLastRender: () => PhaseType | undefined;
+}
+```
+
+**Examples:**
+
+```typescript
+// Basic usage with built-in assertion
+const profiler = createHookProfiler(() => useMyHook());
+profiler.expectRenderCount(1);
+
+// With context provider
+const profiler = createHookProfiler(
+  () => useTheme(),
+  { renderOptions: { wrapper: ThemeProvider } }
+);
+profiler.expectRenderCount(1);
+expect(profiler.result.current.theme).toBe('light');
 ```
 
 ---
@@ -802,6 +931,32 @@ type PhaseType = "mount" | "update" | "nested-update";
 interface WaitOptions {
   timeout?: number; // Max wait time in ms (default: 1000)
 }
+```
+
+---
+
+### `ProfileHookOptions`
+
+```typescript
+interface ProfileHookOptions {
+  /**
+   * React Testing Library render options.
+   * Most commonly used for wrapping the hook in a context provider.
+   */
+  renderOptions?: RenderOptions;
+}
+```
+
+**Example:**
+
+```typescript
+const options: ProfileHookOptions = {
+  renderOptions: {
+    wrapper: ({ children }) => <MyProvider>{children}</MyProvider>
+  }
+};
+
+const { result } = profileHook(() => useMyHook(), options);
 ```
 
 ---
