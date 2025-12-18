@@ -1,5 +1,3 @@
-# Advanced Usage
-
 Advanced patterns and techniques.
 
 ## Table of Contents
