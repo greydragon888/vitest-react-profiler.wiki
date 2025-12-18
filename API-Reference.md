@@ -1180,6 +1180,6 @@ const { result } = profileHook(() => useMyHook(), options);
 
 ## See Also
 
-- [Examples](Examples.md) - Real-world usage
-- [Hook Profiling](Hook-Profiling.md) - Testing hooks
-- [Best Practices](Best-Practices.md) - Recommendations
+- [Examples](Examples) - Real-world usage
+- [Hook Profiling](Hook-Profiling) - Testing hooks
+- [Best Practices](Best-Practices) - Recommendations
