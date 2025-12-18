@@ -1,5 +1,3 @@
-# API Reference
-
 Complete API documentation for vitest-react-profiler.
 
 ## Table of Contents
