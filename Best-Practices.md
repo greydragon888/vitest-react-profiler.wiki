@@ -317,6 +317,6 @@ afterEach(() => {
 
 ## See Also
 
-- [API Reference](API-Reference.md) - Full API documentation
-- [Examples](Examples.md) - Real-world usage
-- [Troubleshooting](Troubleshooting.md) - Common issues
+- [API Reference](API-Reference) - Full API documentation
+- [Examples](Examples) - Real-world usage
+- [Troubleshooting](Troubleshooting) - Common issues
