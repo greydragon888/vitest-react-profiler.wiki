@@ -1,3 +1,5 @@
+# Best Practices
+
 Tips and recommendations for effective performance testing.
 
 ## Table of Contents
@@ -77,6 +79,7 @@ it('should render list efficiently', () => {
 ### `withProfiler()` + `render()`
 
 **Use when:**
+
 - You need fine-grained control
 - Sharing profiled component across tests
 - Testing complex scenarios
@@ -106,6 +109,7 @@ describe('MyComponent', () => {
 ### `renderProfiled()`
 
 **Use when:**
+
 - Writing quick tests
 - One profiled component per test
 - Prefer concise code
@@ -315,6 +319,6 @@ afterEach(() => {
 
 ## See Also
 
-- [API Reference](API-Reference) - Full API documentation
-- [Examples](Examples) - Real-world usage
-- [Troubleshooting](Troubleshooting) - Common issues
+- [API Reference](API-Reference.md) - Full API documentation
+- [Examples](Examples.md) - Real-world usage
+- [Troubleshooting](Troubleshooting.md) - Common issues
