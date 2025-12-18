@@ -13,7 +13,7 @@ React component render tracking and performance testing utilities for Vitest.
 
 - [API Reference](API-Reference) - Complete API documentation
 - [Hook Profiling](Hook-Profiling) - Testing React hooks
-- **[React 18+ Concurrent Features](React-18-Concurrent-Features)** - useTransition & useDeferredValue
+- [React 18+ Concurrent Features](React-18-Concurrent-Features) - useTransition & useDeferredValue
 - [Examples](Examples) - Real-world usage patterns
 - [Best Practices](Best-Practices) - Tips and recommendations
 
@@ -53,10 +53,10 @@ This library is battle-tested with comprehensive test coverage:
 
 ### Test Suite Overview
 
-- **736 Unit/Integration Tests** - Complete code coverage (100%)
-- **244 Property-Based Tests** - Mathematically verified with 130,000+ randomized scenarios
-- **21 Stress Tests** - Validated on extreme conditions (10,000-render histories)
-- **46 Performance Benchmarks** - Baseline metrics for regression detection
+- **857 Unit/Integration Tests** — complete code coverage (100%)
+- **235 Property-Based Tests** — mathematically verified with 130,000+ randomized scenarios
+- **110 Stress Tests** — validated on extreme conditions (10,000-render histories)
+- **144 Performance Benchmarks** — baseline metrics for regression detection
 - **100% Mutation Score** - All code paths verified with Stryker mutation testing
 
 ### Testing Methodology
@@ -64,15 +64,15 @@ This library is battle-tested with comprehensive test coverage:
 **Property-Based Testing** (`fast-check`)
 - Validates correctness across thousands of randomized scenarios
 - Tests edge cases: threshold boundaries, consecutive counting, extreme parameters
-- Example: `notToHaveRenderLoops` validated with 17 invariant tests
+- Example: `notToHaveRenderLoops` validated with 16 invariant tests
 
 **Stress Testing**
 - Performance under extreme conditions (up to MAX_SAFE_RENDERS = 10,000)
-- Memory usage validation (< 50MB for 5,000 renders)
-- Early return optimization (< 10ms detection time)
+- Memory usage validation (< 50MB for 10,000 renders)
+- Closure cache hit rate: 90-97%
 
 **Performance Benchmarks**
-- Baseline metrics: 464k ops/sec (100 renders) → 20k ops/sec (5000 renders)
+- Baseline metrics: ~3,000 ops/sec (10 renders) → ~100 ops/sec (500 renders)
 - Regression detection for future versions
 - O(n) scaling verification
 
