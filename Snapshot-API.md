@@ -597,6 +597,6 @@ See the example files for comprehensive usage patterns:
 
 ## See Also
 
-- [API Reference](API-Reference.md) - Full API documentation
-- [Best Practices](Best-Practices.md) - Testing recommendations
-- [Hook Profiling](Hook-Profiling.md) - Testing custom hooks
+- [API Reference](API-Reference) - Full API documentation
+- [Best Practices](Best-Practices) - Testing recommendations
+- [Hook Profiling](Hook-Profiling) - Testing custom hooks
