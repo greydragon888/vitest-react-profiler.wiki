@@ -1,5 +1,3 @@
-# Best Practices
-
 Tips and recommendations for effective performance testing.
 
 ## Table of Contents
