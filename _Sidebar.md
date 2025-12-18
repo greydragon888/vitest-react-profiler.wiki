@@ -3,6 +3,7 @@
 - **[Home](Home)**
 - [Getting Started](Getting-Started)
 - [API Reference](API-Reference)
+- [Snapshot API](Snapshot-API)
 - [Hook Profiling](Hook-Profiling)
 - [React 18+ Concurrent](React-18-Concurrent-Features)
 - [Examples](Examples)
@@ -15,7 +16,7 @@
 ### 🔄 Version Info
 
 - [Changelog](https://github.com/greydragon888/vitest-react-profiler/releases)
-- [v1.6.0 (Current)](https://github.com/greydragon888/vitest-react-profiler/releases/tag/v1.6.0)
+- [v1.12.0 (Current)](https://github.com/greydragon888/vitest-react-profiler/releases/tag/v1.12.0)
 
 ---
 
