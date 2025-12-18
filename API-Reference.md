@@ -1,3 +1,5 @@
+# API Reference
+
 Complete API documentation for vitest-react-profiler.
 
 ## Table of Contents
@@ -8,8 +10,11 @@ Complete API documentation for vitest-react-profiler.
   - [profileHook](#profilehook)
   - [createHookProfiler](#createhookprofiler)
 - [Sync Matchers](#sync-matchers)
+- [Snapshot API](#snapshot-api)
 - [Async Utilities](#async-utilities)
+  - [waitForStabilization](#waitforstabilization)
 - [Async Matchers](#async-matchers)
+  - [toEventuallyStabilize](#toeventuallystabilize)
 - [ProfiledComponent API](#profiledcomponent-api)
 - [Utility Functions](#utility-functions)
   - [clearRegistry](#clearregistry)
@@ -581,6 +586,41 @@ function Counter() {
 
 ---
 
+## Snapshot API
+
+**Since:** v1.10.0 | **Extended:** v1.11.0
+
+The Snapshot API provides methods for creating render baselines and measuring render deltas. This is the primary tool for testing React optimizations like `React.memo`, `useCallback`, and ensuring single renders per user action.
+
+👉 **See [Snapshot API](Snapshot-API.md) for full documentation.**
+
+**Quick reference:**
+
+| Method/Matcher | Description |
+|----------------|-------------|
+| `snapshot()` | Create baseline for render counting |
+| `getRendersSinceSnapshot()` | Get renders since baseline |
+| `toHaveRerenderedOnce()` | Assert exactly 1 rerender |
+| `toNotHaveRerendered()` | Assert no rerenders |
+| `toHaveRerendered()` | Assert at least 1 rerender (v1.11.0) |
+| `toHaveRerendered(n)` | Assert exact N rerenders (v1.11.0) |
+| `toEventuallyRerender()` | Wait for async rerender (v1.11.0) |
+| `toEventuallyRerenderTimes(n)` | Wait for exact N async rerenders (v1.11.0) |
+
+**Basic example:**
+
+```typescript
+const ProfiledComponent = withProfiler(Counter);
+render(<ProfiledComponent />);
+
+ProfiledComponent.snapshot();
+fireEvent.click(screen.getByText('Increment'));
+
+expect(ProfiledComponent).toHaveRerenderedOnce();
+```
+
+---
+
 ## Async Utilities
 
 Event-based utilities for waiting on renders (no polling overhead).
@@ -659,6 +699,96 @@ expect(ProfiledComponent.getRendersByPhase("update").length).toBeGreaterThan(0);
 
 ---
 
+### `waitForStabilization(options?): Promise<StabilizationResult>`
+
+**Since:** v1.12.0
+
+Wait for component to "stabilize" - when renders stop for a specified debounce period. Uses debounce pattern: resolves after `debounceMs` with no renders.
+
+**Signature:**
+
+```typescript
+function waitForStabilization(options?: StabilizationOptions): Promise<StabilizationResult>
+
+interface StabilizationOptions {
+  debounceMs?: number;  // Default: 50 - Time without renders to consider stable
+  timeout?: number;     // Default: 1000 - Max wait time before timeout error
+}
+
+interface StabilizationResult {
+  renderCount: number;    // Number of renders tracked during wait
+  lastPhase?: PhaseType;  // Last render phase (undefined if no renders)
+}
+```
+
+**Use Cases:**
+
+- **Virtualized lists** - Wait for scroll to complete and list to stabilize
+- **Debounced search** - Wait for search input to settle
+- **Animations** - Wait for animation frames to complete
+- **Data loading cascades** - Wait for dependent data fetches to resolve
+
+**Example:**
+
+```typescript
+const VirtualList = ({ items }) => {
+  // Complex virtualization with many renders during scroll
+  return <div>{items.map(item => <Item key={item.id} {...item} />)}</div>;
+};
+
+const ProfiledList = withProfiler(VirtualList);
+const { rerender } = render(<ProfiledList items={items} />);
+
+// Start waiting for stabilization
+const promise = ProfiledList.waitForStabilization({
+  debounceMs: 50,   // Wait 50ms after last render
+  timeout: 2000     // Fail after 2s if still rendering
+});
+
+// Simulate rapid scroll (many rerenders)
+for (let i = 0; i < 10; i++) {
+  rerender(<ProfiledList items={items} scrollTop={i * 100} />);
+}
+
+// Wait for list to stabilize
+const result = await promise;
+
+console.log(`List stabilized after ${result.renderCount} renders`);
+expect(result.lastPhase).toBe("update");
+```
+
+**Error Handling:**
+
+```typescript
+// Timeout error when component never stabilizes
+try {
+  await ProfiledComponent.waitForStabilization({ timeout: 100 });
+} catch (error) {
+  // "StabilizationTimeoutError: Component did not stabilize within 100ms (15 renders)"
+}
+
+// Validation error when debounceMs >= timeout
+await ProfiledComponent.waitForStabilization({
+  debounceMs: 200,
+  timeout: 100  // Error: debounceMs must be less than timeout
+});
+```
+
+**Important:** Start waiting BEFORE triggering renders (same pattern as `waitForNextRender`):
+
+```typescript
+// ✅ Correct: Start waiting first
+const promise = ProfiledComponent.waitForStabilization();
+triggerManyRenders();
+await promise;
+
+// ❌ Wrong: Waiting after renders - may resolve immediately
+triggerManyRenders();
+await ProfiledComponent.waitForStabilization(); // May miss renders!
+```
+
+---
+
 ## Async Matchers
 
 Event-based matchers that wait for conditions.
@@ -695,6 +825,69 @@ Assert component eventually reaches specific phase.
 await expect(ProfiledComponent).toEventuallyReachPhase("update");
 await expect(ProfiledComponent).toEventuallyReachPhase("mount", { timeout: 500 });
 ```
+
+---
+
+### `toEventuallyStabilize(options?)`
+
+**Since:** v1.12.0
+
+Assert component eventually stabilizes (stops rendering for debounceMs period).
+
+**Signature:**
+
+```typescript
+interface StabilizationOptions {
+  debounceMs?: number;  // Default: 50
+  timeout?: number;     // Default: 1000
+}
+```
+
+**Example:**
+
+```typescript
+const SearchResults = ({ query }) => {
+  const [results, setResults] = useState([]);
+  useEffect(() => {
+    // Debounced API call triggers multiple renders
+    debouncedSearch(query).then(setResults);
+  }, [query]);
+  return <ul>{results.map(r => <li key={r.id}>{r.name}</li>)}</ul>;
+};
+
+const ProfiledSearch = withProfiler(SearchResults);
+render(<ProfiledSearch query="react" />);
+
+// Wait for search to stabilize
+await expect(ProfiledSearch).toEventuallyStabilize({
+  debounceMs: 100,
+  timeout: 2000
+});
+
+// Component is now stable - verify results
+expect(screen.getAllByRole('listitem')).toHaveLength(10);
+```
+
+**Validation Errors:**
+
+The matcher returns `pass: false` with helpful messages for invalid options:
+
+```typescript
+// debounceMs must be positive
+await expect(ProfiledComponent).toEventuallyStabilize({ debounceMs: 0 });
+// "Expected debounceMs to be a positive number, received 0"
+
+// debounceMs must be less than timeout
+await expect(ProfiledComponent).toEventuallyStabilize({
+  debounceMs: 100,
+  timeout: 50
+});
+// "Expected debounceMs (100) to be less than timeout (50)"
+```
+
+**See Also:**
+
+- [waitForStabilization](#waitforstabilization) - Lower-level API with result details
 
 ---
 
@@ -834,6 +1027,30 @@ const info = await ProfiledComponent.waitForNextRender(); // May miss render!
 
 ---
 
+### `snapshot(): void`
+
+**Since:** v1.10.0
+
+Creates a baseline for render counting. See [Snapshot API](Snapshot-API.md) for full documentation.
+
+```typescript
+ProfiledComponent.snapshot();
+```
+
+---
+
+### `getRendersSinceSnapshot(): number`
+
+**Since:** v1.10.0
+
+Returns the number of renders since the last `snapshot()` call. See [Snapshot API](Snapshot-API.md) for full documentation.
+
+```typescript
+const delta = ProfiledComponent.getRendersSinceSnapshot();
+```
+
+---
+
 ## Utility Functions
 
 ### `clearRegistry()`
@@ -899,6 +1116,8 @@ interface ProfiledComponent<P> extends ComponentType<P> {
   hasMounted(): boolean;
   onRender(callback: (info: RenderEventInfo) => void): () => void;
   waitForNextRender(options?: WaitOptions): Promise<RenderEventInfo>;
+  snapshot(): void;                        // Since v1.10.0
+  getRendersSinceSnapshot(): number;       // Since v1.10.0
   readonly OriginalComponent: ComponentType<P>;
 }
 ```
