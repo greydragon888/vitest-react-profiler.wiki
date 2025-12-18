@@ -1,3 +1,5 @@
+# Advanced Usage
+
 Advanced patterns and techniques.
 
 ## Table of Contents
@@ -57,6 +59,7 @@ expect.extend({
 ```
 
 **Usage:**
+
 ```typescript
 it('should render efficiently', () => {
   const Profiled = withProfiler(MyComponent);
