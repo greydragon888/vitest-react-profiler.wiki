@@ -331,6 +331,6 @@ expect(ProfiledHook).toHaveRenderedWithPhase("mount");
 
 ## See Also
 
-- [API Reference](API-Reference.md) - Full API documentation
-- [Examples](Examples.md) - More real-world examples
-- [Best Practices](Best-Practices.md) - Tips for effective testing
+- [API Reference](API-Reference) - Full API documentation
+- [Examples](Examples) - More real-world examples
+- [Best Practices](Best-Practices) - Tips for effective testing
