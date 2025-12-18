@@ -1,8 +1,12 @@
+# Examples
+
 Real-world usage patterns and scenarios.
 
 ## Table of Contents
 
 - [Basic Examples](#basic-examples)
+- [Snapshot Testing](#snapshot-testing)
+- [Extended Matchers (v1.11.0)](#extended-matchers-v1110)
 - [Testing Memoization](#testing-memoization)
 - [Async Testing](#async-testing)
 - [Real-Time Tracking](#real-time-tracking)
@@ -50,6 +54,193 @@ it('should distinguish mount and update phases', () => {
   expect(ProfiledCounter).toHaveLastRenderedWithPhase("update");
 });
 ```
+
+---
+
+## Snapshot Testing
+
+**Since:** v1.10.0
+
+The Snapshot API helps test optimization patterns by creating render baselines.
+
+### Single Render Per Action
+
+```typescript
+it('should render once per click', () => {
+  const ProfiledCounter = withProfiler(Counter);
+  render(<ProfiledCounter />);
+
+  // Create baseline after mount
+  ProfiledCounter.snapshot();
+
+  // User action
+  fireEvent.click(screen.getByText('Increment'));
+
+  // Verify single rerender
+  expect(ProfiledCounter).toHaveRerenderedOnce();
+});
+```
+
+---
+
+### Testing Optimization with Snapshots
+
+```typescript
+it('should not rerender when props are equal', () => {
+  const ProfiledList = withProfiler(MemoizedList);
+  const items = [1, 2, 3];
+  const { rerender } = render(<ProfiledList items={items} />);
+
+  ProfiledList.snapshot();
+
+  // Same reference - memo should prevent rerender
+  rerender(<ProfiledList items={items} />);
+
+  expect(ProfiledList).toNotHaveRerendered();
+});
+```
+
+---
+
+### Iterative Testing Workflow
+
+```typescript
+it('should track renders through multiple operations', () => {
+  const ProfiledForm = withProfiler(Form);
+  render(<ProfiledForm />);
+
+  // Verify mount
+  expect(ProfiledForm).toHaveLastRenderedWithPhase("mount");
+
+  // Test first interaction
+  ProfiledForm.snapshot();
+  fireEvent.change(input, { target: { value: 'a' } });
+  expect(ProfiledForm).toHaveRerenderedOnce();
+
+  // Test second interaction
+  ProfiledForm.snapshot();
+  fireEvent.change(input, { target: { value: 'ab' } });
+  expect(ProfiledForm).toHaveRerenderedOnce();
+
+  // Verify total renders
+  expect(ProfiledForm.getRenderCount()).toBe(3); // mount + 2 updates
+});
+```
+
+---
+
+### Performance Budget with Snapshots
+
+```typescript
+it('should stay within render budget', () => {
+  const ProfiledDashboard = withProfiler(Dashboard);
+  render(<ProfiledDashboard />);
+
+  ProfiledDashboard.snapshot();
+
+  // Complex operation
+  loadAllWidgets();
+
+  // Verify render count is within budget
+  const delta = ProfiledDashboard.getRendersSinceSnapshot();
+  expect(delta).toBeLessThanOrEqual(5);
+});
+```
+
+---
+
+## Extended Matchers (v1.11.0)
+
+**Since:** v1.11.0
+
+Extended matchers provide more flexible assertions for snapshot-based testing. See [Snapshot API](Snapshot-API.md) for full documentation.
+
+### Sync Matchers
+
+#### toHaveRerendered() - At Least One
+
+```typescript
+it('should verify component rerendered', () => {
+  const ProfiledCounter = withProfiler(Counter);
+  render(<ProfiledCounter />);
+
+  ProfiledCounter.snapshot();
+  fireEvent.click(screen.getByText('Increment'));
+
+  // Verify at least one rerender happened
+  expect(ProfiledCounter).toHaveRerendered();
+});
+```
+
+---
+
+#### toHaveRerendered(n) - Exact Count
+
+```typescript
+it('should verify exact rerender count', () => {
+  const ProfiledCounter = withProfiler(Counter);
+  render(<ProfiledCounter />);
+
+  ProfiledCounter.snapshot();
+
+  // 3 clicks = 3 state updates = 3 rerenders
+  fireEvent.click(screen.getByText('Increment'));
+  fireEvent.click(screen.getByText('Increment'));
+  fireEvent.click(screen.getByText('Increment'));
+
+  expect(ProfiledCounter).toHaveRerendered(3);
+});
+```
+
+---
+
+### Async Matchers
+
+#### toEventuallyRerender()
+
+```typescript
+it('should wait for async rerender', async () => {
+  const ProfiledComponent = withProfiler(AsyncComponent);
+  render(<ProfiledComponent />);
+
+  ProfiledComponent.snapshot();
+
+  // Trigger async action
+  fireEvent.click(screen.getByText('Load Data'));
+
+  // Wait for rerender (default 1000ms timeout)
+  await expect(ProfiledComponent).toEventuallyRerender();
+});
+```
+
+---
+
+#### toEventuallyRerenderTimes(n)
+
+```typescript
+it('should wait for exact rerender count', async () => {
+  const ProfiledComponent = withProfiler(DataFetcher);
+  render(<ProfiledComponent />);
+
+  ProfiledComponent.snapshot();
+
+  // Trigger action that causes multiple async updates
+  fireEvent.click(screen.getByText('Fetch All'));
+
+  // Wait for exactly 3 rerenders (loading + data + complete)
+  await expect(ProfiledComponent).toEventuallyRerenderTimes(3, {
+    timeout: 2000,
+  });
+});
+```
+
+---
+
+### Example Test File
+
+For comprehensive examples, see:
+
+- **[ExtendedMatchers.test.tsx](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples/snapshot/ExtendedMatchers.test.tsx)** - 24 tests covering all extended matchers
 
 ---
 
@@ -286,12 +477,17 @@ it('should handle data fetching renders', async () => {
 
 ## More Examples
 
-Check the [`examples/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples) directory for 20+ comprehensive examples.
+Check the [`examples/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples) directory for comprehensive examples:
+
+- [`examples/snapshot/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples/snapshot) - Snapshot API examples
+- [`examples/memoization/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples/memoization) - Memoization testing
+- [`examples/basic/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples/basic) - Basic usage patterns
+- [`examples/performance/`](https://github.com/greydragon888/vitest-react-profiler/tree/master/examples/performance) - Performance budgets
 
 ---
 
 ## See Also
 
-- [API Reference](API-Reference) - Full API documentation
-- [Best Practices](Best-Practices) - Recommendations
-- [Hook Profiling](Hook-Profiling) - Testing hooks
+- [API Reference](API-Reference.md) - Full API documentation
+- [Best Practices](Best-Practices.md) - Recommendations
+- [Hook Profiling](Hook-Profiling.md) - Testing hooks
