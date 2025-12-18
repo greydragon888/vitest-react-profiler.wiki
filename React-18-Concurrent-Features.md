@@ -526,10 +526,10 @@ See [`tests/integration/concurrent.test.tsx`](https://github.com/greydragon888/v
 
 ### Related Wiki Pages
 
-- [Examples](Examples.md) - More usage patterns
-- [Hook Profiling](Hook-Profiling.md) - Testing custom hooks
-- [Best Practices](Best-Practices.md) - General recommendations
-- [Troubleshooting](Troubleshooting.md) - Common issues
+- [Examples](Examples) - More usage patterns
+- [Hook Profiling](Hook-Profiling) - Testing custom hooks
+- [Best Practices](Best-Practices) - General recommendations
+- [Troubleshooting](Troubleshooting) - Common issues
 
 ### Example Code
 
