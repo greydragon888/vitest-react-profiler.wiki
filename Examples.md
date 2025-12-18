@@ -486,6 +486,6 @@ Check the [`examples/`](https://github.com/greydragon888/vitest-react-profiler/t
 
 ## See Also
 
-- [API Reference](API-Reference.md) - Full API documentation
-- [Best Practices](Best-Practices.md) - Recommendations
-- [Hook Profiling](Hook-Profiling.md) - Testing hooks
+- [API Reference](API-Reference) - Full API documentation
+- [Best Practices](Best-Practices) - Recommendations
+- [Hook Profiling](Hook-Profiling) - Testing hooks
