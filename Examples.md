@@ -1,5 +1,3 @@
-# Examples
-
 Real-world usage patterns and scenarios.
 
 ## Table of Contents
